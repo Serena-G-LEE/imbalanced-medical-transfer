@@ -1,0 +1,150 @@
+# Financial reference baseline: ULB credit-card fraud.
+#
+# Purpose: establish what each imbalance recipe achieves in the domain it was
+# designed for, on the same splits and with the same evaluation code used for the
+# clinical tables. Nothing here is tuned per method beyond the imbalance
+# treatment itself, so a method that wins here and loses on a clinical table has
+# not transferred.
+#
+# Runtime note: 284,807 rows x 10 method/backend cells x 5 folds x 2 seeds is the
+# heaviest run in the repository. Use `--seeds 42 --max-folds 2` for a pilot.
+
+dataset: ulb
+data_dir: data/raw
+results_dir: results
+
+cv:
+  n_splits: 5
+  # Rows are transactions; a grouped split is unnecessary and a chronological
+  # split is available (scheme: time) when drift is the question.
+  scheme: stratified
+  inner_val_fraction: 0.2
+
+seeds: [42, 1337]
+
+preprocess:
+  add_missing_indicators: true   # no missing values here; kept for symmetry
+  scale: false                   # trees do not need it; SMOTE scales internally
+
+threshold:
+  # Validation-tuned operating point. best_f1 is the headline number in the
+  # imbalanced-learning literature; switch to precision_at_recall for a triage
+  # style requirement.
+  rule: best_f1
+  recall_target: 0.80
+
+metrics:
+  fpr_targets: [0.01, 0.05]
+  recall_target: 0.80
+  ece_bins: 15
+
+models:
+  xgboost:
+    n_estimators: 300
+    params:
+      max_depth: 4
+      learning_rate: 0.05
+      subsample: 0.9
+      colsample_bytree: 0.8
+      min_child_weight: 1.0
+      reg_lambda: 1.0
+  lightgbm:
+    n_estimators: 300
+    params:
+      num_leaves: 31
+      learning_rate: 0.05
+      feature_fraction: 0.8
+      bagging_fraction: 0.9
+      min_data_in_leaf: 20
+
+methods:
+  - name: unweighted
+    backend: xgboost
+  - name: unweighted
+    backend: lightgbm
+    label: unweighted_lgbm
+  - name: class_weight
+    backend: xgboost
+  - name: class_weight
+    backend: lightgbm
+    label: class_weight_lgbm
+  - name: smote
+    backend: xgboost
+    params:
+      k_neighbors: 5
+      sampling_ratio: 1.0
+  - name: smote
+    backend: lightgbm
+    label: smote_lgbm
+    params:
+      k_neighbors: 5
+      sampling_ratio: 1.0
+  - name: focal_loss
+    backend: xgboost
+    params:
+      alpha: 0.25
+      gamma: 2.0
+  - name: focal_loss
+    backend: lightgbm
+    label: focal_loss_lgbm
+    params:
+      alpha: 0.25
+      gamma: 2.0
+  - name: balanced_bagging
+    backend: xgboost
+    params:
+      n_estimators: 8
+      ratio: 1.0
+  - name: balanced_bagging
+    backend: lightgbm
+    label: balanced_bagging_lgbm
+    params:
+      n_estimators: 8
+      ratio: 1.0
+
+# Test-side degradation only: the fraud features have no real missingness, so
+# this measures how much of the recipe's advantage survives the *kind* of
+# degradation that clinical tables have. Train-side conditions would require
+# retraining every cell and are left to the clinical configs.
+#
+# Comparability note: missingness rates are per cell and therefore comparable
+# across datasets; label-noise conditions are defined on the positive class
+# (see docs/PROTOCOL.md).
+corruptions:
+  - name: clean
+  - name: missing_10
+    missing_rate: 0.10
+    mechanism: mcar
+    apply_to: test
+  - name: missing_25
+    missing_rate: 0.25
+    mechanism: mcar
+    apply_to: test
+  - name: missing_40
+    missing_rate: 0.40
+    mechanism: mcar
+    apply_to: test
+  # Label noise is defined on the minority class here, not per row: with 0.17 %
+  # positives a 5 % per-row symmetric rate would inject ~11,000 false positives
+  # against 492 real ones, which measures prevalence rather than label quality.
+  - name: false_negative_10
+    label_noise: 0.10
+    noise_mode: false_negative
+    apply_to: test
+  - name: false_negative_25
+    label_noise: 0.25
+    noise_mode: false_negative
+    apply_to: test
+  - name: missing_40_false_negative_10
+    missing_rate: 0.40
+    label_noise: 0.10
+    noise_mode: false_negative
+    apply_to: test
+
+output:
+  figures: true
+  save_fold_metrics: true
+
+runtime:
+  n_jobs: 4
+  log_level: INFO

@@ -1,0 +1,84 @@
+# Smoke-test config: no download, small runtime, one seed.
+#
+# Exists to prove that splitting, preprocessing, every method, the corruption
+# grid and the reporting path all work end to end before any real data is
+# touched. `make smoke` runs it.
+#   python run_experiment.py --dataset synthetic --config configs/synthetic_smoke.yaml
+
+dataset: synthetic
+dataset_params:
+  n_samples: 3000
+  n_features: 10
+  n_informative: 3
+  prevalence: 0.04
+  signal: 1.1
+  missing_rate: 0.12
+  label_noise: 0.02
+  seed: 7
+data_dir: data/raw
+results_dir: results
+
+cv:
+  n_splits: 3
+  scheme: stratified
+  inner_val_fraction: 0.25
+
+seeds: [42]
+
+preprocess:
+  add_missing_indicators: true
+  scale: false
+
+threshold:
+  rule: best_f1
+  recall_target: 0.80
+
+metrics:
+  fpr_targets: [0.01, 0.05]
+  recall_target: 0.80
+  ece_bins: 10
+
+models:
+  xgboost:
+    n_estimators: 80
+    params:
+      max_depth: 3
+      learning_rate: 0.1
+
+methods:
+  - name: unweighted
+    backend: xgboost
+  - name: class_weight
+    backend: xgboost
+  - name: smote
+    backend: xgboost
+    params: {k_neighbors: 5, sampling_ratio: 1.0}
+  - name: focal_loss
+    backend: xgboost
+    params: {alpha: 0.25, gamma: 2.0}
+  - name: balanced_bagging
+    backend: xgboost
+    params: {n_estimators: 4, ratio: 1.0}
+
+corruptions:
+  - name: clean
+  - name: missing_25
+    missing_rate: 0.25
+    mechanism: mcar
+    apply_to: test
+  - name: label_noise_10
+    label_noise: 0.10
+    noise_mode: symmetric
+    apply_to: test
+  - name: train_label_noise_10
+    label_noise: 0.10
+    noise_mode: symmetric
+    apply_to: train
+
+output:
+  figures: true
+  save_fold_metrics: true
+
+runtime:
+  n_jobs: 2
+  log_level: INFO
