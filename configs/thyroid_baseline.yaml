@@ -1,0 +1,115 @@
+# Clinical baseline: UCI Thyroid (hypothyroid vs negative), 3,163 records, 4.77% positive.
+#
+# Small enough to run the full grid on a laptop, and the missingness is
+# informative: a "?" means the assay was not ordered, and the accompanying
+# *_measured flags are kept.
+
+dataset: thyroid
+data_dir: data/raw
+results_dir: results
+
+cv:
+  n_splits: 5
+  scheme: stratified        # no patient identifier in this release
+  inner_val_fraction: 0.2
+
+seeds: [42, 1337, 2024]
+
+preprocess:
+  add_missing_indicators: true
+  scale: false
+
+threshold:
+  rule: best_f1
+  recall_target: 0.80
+
+metrics:
+  fpr_targets: [0.01, 0.05]
+  recall_target: 0.80
+  ece_bins: 15
+
+models:
+  xgboost:
+    n_estimators: 300
+    params:
+      max_depth: 4
+      learning_rate: 0.05
+      subsample: 0.9
+      colsample_bytree: 0.8
+  lightgbm:
+    n_estimators: 300
+    params:
+      num_leaves: 15
+      learning_rate: 0.05
+      feature_fraction: 0.8
+      bagging_fraction: 0.9
+      min_data_in_leaf: 10
+
+methods:
+  - name: unweighted
+    backend: xgboost
+  - name: unweighted
+    backend: lightgbm
+    label: unweighted_lgbm
+  - name: class_weight
+    backend: xgboost
+  - name: class_weight
+    backend: lightgbm
+    label: class_weight_lgbm
+  - name: smote
+    backend: xgboost
+    params: {k_neighbors: 5, sampling_ratio: 1.0}
+  - name: smote
+    backend: lightgbm
+    label: smote_lgbm
+    params: {k_neighbors: 5, sampling_ratio: 1.0}
+  - name: focal_loss
+    backend: xgboost
+    params: {alpha: 0.25, gamma: 2.0}
+  - name: focal_loss
+    backend: lightgbm
+    label: focal_loss_lgbm
+    params: {alpha: 0.25, gamma: 2.0}
+  - name: balanced_bagging
+    backend: xgboost
+    params: {n_estimators: 8, ratio: 1.0}
+  - name: balanced_bagging
+    backend: lightgbm
+    label: balanced_bagging_lgbm
+    params: {n_estimators: 8, ratio: 1.0}
+
+corruptions:
+  - name: clean
+  - name: missing_10
+    missing_rate: 0.10
+    mechanism: mcar
+    apply_to: test
+  - name: missing_25
+    missing_rate: 0.25
+    mechanism: mcar
+    apply_to: test
+  - name: missing_25_mar_age
+    missing_rate: 0.25
+    mechanism: mar
+    driver_index: 0          # age is the first feature
+    apply_to: test
+  - name: label_noise_05
+    label_noise: 0.05
+    noise_mode: symmetric
+    apply_to: test
+  - name: label_noise_10
+    label_noise: 0.10
+    noise_mode: symmetric
+    apply_to: test
+  - name: train_label_noise_10
+    label_noise: 0.10
+    noise_mode: symmetric
+    apply_to: train
+
+output:
+  figures: true
+  save_fold_metrics: true
+
+runtime:
+  n_jobs: 4
+  log_level: INFO
