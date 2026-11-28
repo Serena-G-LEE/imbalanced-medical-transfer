@@ -3,10 +3,11 @@
 # Raw clinical data must not be redistributed from this repository; every
 # dataset is fetched by `python -m src.data.download` under its own license.
 # ---------------------------------------------------------------------------
-data/
-data_raw/
-results/
-outputs/
+# Anchored to the repository root: `src/data/` is source code and must be tracked.
+/data/
+/data_raw/
+/results/
+/outputs/
 *.psv
 *.csv
 *.parquet
