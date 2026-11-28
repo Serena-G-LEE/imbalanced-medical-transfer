@@ -1,0 +1,106 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, cite it together with the datasets it evaluates (see docs/DATASETS.md)."
+title: "imbalanced-medical-transfer: cross-domain benchmark of class-imbalance methods from fraud detection to clinical tabular data"
+abstract: >-
+  A reproducible benchmark that re-applies class-imbalance treatments used in financial fraud
+  detection (unweighted gradient boosting, inverse-frequency class weighting, SMOTE, focal loss,
+  and balanced-bagging undersampling ensembles) to clinical tabular data with real, informative
+  missingness and class-asymmetric label noise, under a controlled missingness and label-noise
+  grid.
+type: software
+authors:
+  - family-names: Lee
+    given-names: Goeun
+    alias: Serena-G-LEE
+    affiliation: "Department of Software, Se-myung University (M.S., 2026)"
+    email: "163807181+Serena-G-LEE@users.noreply.github.com"
+repository-code: "https://github.com/Serena-G-LEE/imbalanced-medical-transfer"
+license: MIT
+keywords:
+  - class imbalance
+  - cross-domain transfer
+  - clinical tabular data
+  - missing data
+  - label noise
+  - fraud detection
+  - gradient boosting
+references:
+  - type: article
+    title: "Impact of HbA1c measurement on hospital readmission rates: analysis of 70,000 clinical database patient records"
+    authors:
+      - family-names: Strack
+        given-names: Beata
+      - family-names: DeShazo
+        given-names: Jonathan P.
+      - family-names: Gennings
+        given-names: Chris
+      - family-names: Olmo
+        given-names: Juan L.
+      - family-names: Ventura
+        given-names: Sebastian
+      - family-names: Cios
+        given-names: Krzysztof J.
+      - family-names: Clore
+        given-names: John N.
+    journal: BioMed Research International
+    volume: 2014
+    start: 781670
+    year: 2014
+    doi: 10.1155/2014/781670
+  - type: dataset
+    title: "Thyroid Disease"
+    authors:
+      - family-names: Quinlan
+        given-names: J. Ross
+    year: 1986
+    publisher:
+      name: UCI Machine Learning Repository
+    doi: 10.24432/C5D010
+  - type: article
+    title: "Early prediction of sepsis from clinical data: the PhysioNet/Computing in Cardiology Challenge 2019"
+    authors:
+      - family-names: Reyna
+        given-names: Matthew A.
+      - family-names: Josef
+        given-names: Chris S.
+      - family-names: Jeter
+        given-names: Russell
+      - family-names: Shashikumar
+        given-names: Supreeth P.
+      - family-names: Moody
+        given-names: Benjamin
+      - family-names: Westover
+        given-names: M. Brandon
+      - family-names: Sharma
+        given-names: Ashish
+      - family-names: Nemati
+        given-names: Shamim
+      - family-names: Clifford
+        given-names: Gari D.
+    journal: Critical Care Medicine
+    volume: 48
+    issue: 2
+    start: 210
+    end: 217
+    year: 2020
+    doi: 10.1097/CCM.0000000000004120
+  - type: article
+    title: "Learned lessons in credit card fraud detection from a practitioner perspective"
+    authors:
+      - family-names: Dal Pozzolo
+        given-names: Andrea
+      - family-names: Caelen
+        given-names: Olivier
+      - family-names: Le Borgne
+        given-names: Yann-Aël
+      - family-names: Waterschoot
+        given-names: Serge
+      - family-names: Bontempi
+        given-names: Gianluca
+    journal: Expert Systems with Applications
+    volume: 41
+    issue: 10
+    start: 4915
+    end: 4928
+    year: 2015
+    doi: 10.1016/j.eswa.2014.02.026
