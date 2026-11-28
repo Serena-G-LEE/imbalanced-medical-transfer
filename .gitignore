@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# Raw data and derived outputs are never committed.
+# Raw clinical data must not be redistributed from this repository; every
+# dataset is fetched by `python -m src.data.download` under its own license.
+# ---------------------------------------------------------------------------
+data/
+data_raw/
+results/
+outputs/
+*.psv
+*.csv
+*.parquet
+*.feather
+*.zip
+*.tar.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.python-version
+
+# Tooling / OS
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.DS_Store
+.idea/
+.vscode/
+
+# Local secrets and scratch files
+.env
+*.log
+scratch/

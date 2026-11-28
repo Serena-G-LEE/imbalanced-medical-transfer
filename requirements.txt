@@ -1,0 +1,16 @@
+# Core numeric stack — enough to run the unit tests (import-light by design).
+numpy>=1.24
+
+# Data handling and model backends (required for real experiments only).
+pandas>=2.0
+scikit-learn>=1.3
+xgboost>=2.0
+lightgbm>=4.0
+
+# Config and figures.
+PyYAML>=6.0
+matplotlib>=3.7
+
+# Optional convenience for fetching the ULB reference dataset from OpenML
+# through scikit-learn (`fetch_openml`). Not needed if data/raw/creditcard.csv
+# is already present.
