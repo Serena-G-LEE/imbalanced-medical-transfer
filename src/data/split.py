@@ -115,7 +115,10 @@ def _stratified_group_folds(
     fold_pos = np.zeros(n_splits, dtype=np.float64)
     fold_size = np.zeros(n_splits, dtype=np.int64)
     for g in order:
-        choice = min(range(n_splits), key=lambda f: (fold_pos[f], fold_size[f], f))
+        if group_pos[g] > 0:
+            choice = min(range(n_splits), key=lambda f: (fold_pos[f], fold_size[f], f))
+        else:
+            choice = min(range(n_splits), key=lambda f: (fold_size[f], fold_pos[f], f))
         fold_of_group[g] = choice
         fold_pos[choice] += group_pos[g]
         fold_size[choice] += group_size[g]

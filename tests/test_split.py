@@ -87,6 +87,14 @@ class TestGroupedFolds(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_folds(y, 3, seed=0, groups=None, scheme="stratified_group")
 
+    def test_singleton_groups_with_remainder_positives_balances_negatives(self):
+        y = np.r_[np.ones(147, dtype=np.int8), np.zeros(1452, dtype=np.int8)]
+        groups = np.arange(y.size)
+        folds = make_folds(y, n_splits=5, seed=59, groups=groups, scheme="stratified_group")
+        for _train, test in folds:
+            self.assertEqual(np.unique(y[test]).size, 2)
+            self.assertGreater(test.size, 300)
+
 
 class TestTimeFolds(unittest.TestCase):
     def test_expanding_window_never_sees_the_future(self):
