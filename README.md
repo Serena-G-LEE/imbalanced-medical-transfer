@@ -194,7 +194,7 @@ cohort it belongs to:
 
 ```bash
 python -m compileall -q src run_experiment.py tests   # syntax gate
-python -m tests.run_tests                             # 185 unit tests
+python -m tests.run_tests                             # 187 unit tests
 IMT_BLOCK_OPTIONAL=1 python -m tests.run_tests        # same suite, ML stack blocked
 ```
 
@@ -224,9 +224,26 @@ not the study):
 | ULB, unweighted / xgboost | 0.884 | 0.754 | 0.000 |
 
 The commands were `--seeds 42 --max-folds 2` (thyroid) and `--seeds 42 --max-folds 1`
-(diabetes, ulb) with `--backends xgboost`. The thyroid row already shows the effect the
-benchmark exists to measure: under 25 % missingness the ranking of methods changes, and the
-method that is best on clean data is not the one that is best on degraded data.
+(diabetes, ulb) with `--backends xgboost`.
+
+## Benchmark results
+
+Full baseline runs across all four datasets (both XGBoost and LightGBM backends, 5-fold CV;
+ULB: 2 seeds = 10 runs/cell, Thyroid / Diabetes-130 / Sepsis-2019: 3 seeds = 15 runs/cell;
+Sepsis-2019 run on 1,999 patients). Values are `PR-AUC` mean ± std and `ECE` mean:
+
+| Dataset | Best clean (`PR-AUC`, `ECE`) | Best under 25 % MCAR missingness (`PR-AUC`) | Notable failure / reversal |
+| --- | --- | --- | --- |
+| **ULB** (0.173 % pos) | `unweighted` XGB (`0.848±0.037`, `0.000`) / `focal_loss` XGB (`0.847`, `0.014`) | `focal_loss_lgbm` (`0.747±0.040`, `missing_40`: `0.612`) | `class_weight_lgbm` collapses at extreme imbalance (`0.031`); `smote` drops below `unweighted` at `missing_40` (`0.320` vs `0.566`) |
+| **Thyroid** (4.77 % pos) | `class_weight` XGB (`0.921±0.029`, `0.010`) / `smote_lgbm` (`0.918`, `0.012`) | `focal_loss` XGB (`0.774±0.033`, `ECE`: `0.070`) | Rank reversal: `focal_loss` overtakes `unweighted` (`0.735`) at 25 % missingness, at the cost of higher ECE (`0.070` vs `0.029`) |
+| **Diabetes-130** (11.39 % pos) | `focal_loss_lgbm` (`0.367±0.176`, `0.283`) / `focal_loss` XGB (`0.364`, `0.262`) | `focal_loss` XGB (`0.359±0.173`) / `focal_loss_lgbm` (`0.358`) | `unweighted` & `smote` show severe miscalibration (`ECE 0.36–0.37`); `focal_loss` leads PR-AUC across all missing/noise cells |
+| **Sepsis-2019** (9.20 % pos) | `unweighted_lgbm` (`0.784±0.053`, `0.044`) / `class_weight_lgbm` (`0.783`, `0.043`) | `unweighted_lgbm` (`0.652±0.061`) / `class_weight_lgbm` (`0.651`) | `focal_loss` XGB drops sharply (`0.619` clean, `0.482` at `missing_25`); `balanced_bagging` lags in both PR-AUC (`0.744`) and ECE (`0.165`) |
+
+Key takeaways:
+1. **No single imbalance recipe transfers cleanly across domains.** `focal_loss_lgbm` is the most resilient under heavy missingness on ULB (`missing_40`: `0.612`) and `focal_loss` leads on Diabetes-130, yet `focal_loss` XGBoost underperforms badly on Sepsis-2019 (`0.619` vs `0.776` unweighted).
+2. **SMOTE loses its advantage under missingness.** Across ULB (`missing_40`: `0.320` vs `0.566`), Diabetes-130, and Sepsis-2019, fold-local SMOTE fails to beat `unweighted` or `class_weight` once feature missingness rises.
+3. **Extreme `scale_pos_weight` destabilises LightGBM.** With a ~577:1 ratio on ULB, `class_weight_lgbm` collapses (`PR-AUC 0.031`), whereas at clinical prevalence (5–11 %) `class_weight_lgbm` is competitive and ranks near the top on Thyroid and Sepsis-2019.
+4. **Test-side label noise cannot be rescued by imbalance weighting.** Under 5–10 % symmetric test label noise, all methods drop together (e.g. Thyroid `0.92 → 0.51 → 0.41`), while 10 % train-side label noise inflates `balanced_bagging` / `class_weight` ECE (`0.20–0.40`).
 
 ## Branch strategy
 
