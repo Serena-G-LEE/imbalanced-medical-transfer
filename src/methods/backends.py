@@ -12,6 +12,7 @@ is turned into a probability.
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, Callable, Mapping
 
 import numpy as np
@@ -143,10 +144,14 @@ class LightGBMModel:
     def fit(self, X: np.ndarray, y: np.ndarray) -> "LightGBMModel":
         lgb = optional_import("lightgbm", purpose="the LightGBM backend")
         dataset = lgb.Dataset(np.asarray(X, dtype=np.float64), label=np.asarray(y, dtype=np.float64), free_raw_data=True)
+        params = self._resolved_params()
         kwargs: dict[str, Any] = {}
         if self.custom_objective is not None:
-            kwargs["fobj"] = self.custom_objective
-        self.booster_ = lgb.train(self._resolved_params(), dataset, num_boost_round=self.n_estimators, **kwargs)
+            if "fobj" in inspect.signature(lgb.train).parameters:
+                kwargs["fobj"] = self.custom_objective
+            else:
+                params["objective"] = self.custom_objective
+        self.booster_ = lgb.train(params, dataset, num_boost_round=self.n_estimators, **kwargs)
         return self
 
     def predict_margin(self, X: np.ndarray) -> np.ndarray:

@@ -107,6 +107,27 @@ class TestObjective(unittest.TestCase):
         with self.assertRaises(ValueError):
             FocalObjective(gamma=-1.0)
 
+    def test_lightgbm_custom_objective_passes_via_params_without_fobj(self):
+        import types
+        from unittest import mock
+        from src.methods.backends import LightGBMModel
+
+        captured: dict[str, object] = {}
+
+        def fake_train(params, train_set, num_boost_round=100):
+            captured["params"] = params
+            return object()
+
+        fake_lgb = types.SimpleNamespace(
+            Dataset=lambda data, label=None, free_raw_data=True: (data, label),
+            train=fake_train,
+        )
+        obj = FocalObjective(alpha=0.25, gamma=2.0)
+        model = LightGBMModel(n_estimators=5, custom_objective=obj)
+        with mock.patch("src.methods.backends.optional_import", return_value=fake_lgb):
+            model.fit(np.zeros((4, 2)), np.array([0, 1, 0, 1]))
+        self.assertIs(captured["params"]["objective"], obj)
+
 
 if __name__ == "__main__":
     unittest.main()
